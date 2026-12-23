@@ -479,6 +479,11 @@ class ReplayServer {
     if (auth != null && auth.startsWith('Bearer ')) {
       return auth.substring(7).trim() == configured;
     }
+    // Allow query param on GET media tags (<img>, <video>, <a download>).
+    if (req.method == 'GET') {
+      final qp = req.url.queryParameters['adminKey'];
+      if (qp != null && qp == configured) return true;
+    }
     return false;
   }
 

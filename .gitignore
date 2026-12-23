@@ -1,0 +1,8 @@
+.dart_tool/
+.packages
+build/
+data/
+*.mp4
+*.bak
+*.tmp
+.DS_Store

@@ -164,13 +164,20 @@ class ReplayServer {
         await storage.writeFrame(id, fileName, bytes);
       } on ArgumentError catch (e) {
         return _badRequest(e.message.toString());
+      } catch (e, st) {
+        stderr.writeln('[ReplayServer] writeFrame failed for $id/$fileName: $e\n$st');
+        return _json({'error': 'Storage write failed: $e'}, statusCode: 500);
       }
 
       // Incremental bookkeeping (O(1)) instead of rescanning the folder per frame.
       session.status = SessionStatus.uploading;
       session.uploadedFrameCount = session.uploadedFrameCount + 1;
       session.sizeBytes = session.sizeBytes + bytes.length;
-      await store.save(session);
+      try {
+        await store.save(session);
+      } catch (e) {
+        stderr.writeln('[ReplayServer] store.save warning for $id: $e');
+      }
 
       return _json({
         'ok': true,

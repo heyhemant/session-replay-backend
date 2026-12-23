@@ -65,14 +65,47 @@ class SupabaseSessionStore extends SessionStore {
 
   @override
   Future<SessionRecord> upsert(SessionRecord incoming) async {
-    final saved = await super.upsert(incoming);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final existing = getById(incoming.sessionId);
+    final SessionRecord saved;
+    if (existing == null) {
+      incoming.createdAtMs ??= now;
+      incoming.updatedAtMs = now;
+      saved = incoming;
+    } else {
+      if (existing.deviceId != incoming.deviceId) {
+        throw StateError('device_mismatch');
+      }
+      existing.userId = incoming.userId ?? existing.userId;
+      existing.platform = incoming.platform ?? existing.platform;
+      existing.appVersion = incoming.appVersion ?? existing.appVersion;
+      existing.osVersion = incoming.osVersion ?? existing.osVersion;
+      existing.pushToken = incoming.pushToken ?? existing.pushToken;
+      if (incoming.endedAtMs != null) existing.endedAtMs = incoming.endedAtMs;
+      if (incoming.durationMs > existing.durationMs) {
+        existing.durationMs = incoming.durationMs;
+      }
+      if (incoming.frameCount > existing.frameCount) {
+        existing.frameCount = incoming.frameCount;
+      }
+      if (incoming.sizeBytes > existing.sizeBytes) {
+        existing.sizeBytes = incoming.sizeBytes;
+      }
+      if (incoming.routes.isNotEmpty) {
+        existing.routes = incoming.routes;
+      }
+      existing.updatedAtMs = now;
+      saved = existing;
+    }
+    putInMemory(saved);
     await _upsertRemote(saved);
     return saved;
   }
 
   @override
   Future<void> save(SessionRecord record) async {
-    await super.save(record);
+    record.updatedAtMs = DateTime.now().millisecondsSinceEpoch;
+    putInMemory(record);
     await _upsertRemote(record);
   }
 

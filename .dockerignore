@@ -1,0 +1,10 @@
+.git
+.dart_tool
+.env
+.env.local
+data
+build
+*.log
+*.mp4
+*.bak
+*.tmp

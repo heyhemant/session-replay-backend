@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: session-replay-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8080"
+      - key: SUPABASE_BUCKET
+        value: session-replays
+      - key: RETENTION_DAYS
+        value: "7"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: REPLAY_API_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

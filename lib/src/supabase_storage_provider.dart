@@ -126,13 +126,26 @@ class SupabaseStorageProvider implements StorageProvider {
       String sessionId, String fileName, Uint8List bytes) async {
     final safeFile = _sanitize(fileName);
     final contentType = lookupMimeType(safeFile) ?? 'image/jpeg';
-    await _putObject(_objectPath(sessionId, 'frames/$safeFile'), bytes, contentType);
+    await _putObject(
+        _objectPath(sessionId, 'frames/$safeFile'), bytes, contentType);
+    // Write-through cache so subsequent dashboard playback & ffmpeg avoid re-downloading.
+    final local = File(resolveFramePath(sessionId, safeFile));
+    await local.parent.create(recursive: true);
+    await local.writeAsBytes(bytes, flush: false);
   }
 
   @override
   Future<Uint8List?> readFrame(String sessionId, String fileName) async {
     final safeFile = _sanitize(fileName);
-    return _getObject(_objectPath(sessionId, 'frames/$safeFile'));
+    final local = File(resolveFramePath(sessionId, safeFile));
+    if (await local.exists()) {
+      return local.readAsBytes();
+    }
+    final bytes = await _getObject(_objectPath(sessionId, 'frames/$safeFile'));
+    if (bytes == null) return null;
+    await local.parent.create(recursive: true);
+    await local.writeAsBytes(bytes, flush: false);
+    return bytes;
   }
 
   @override

@@ -51,7 +51,7 @@ class ReplayServer {
       return _json({
         'status': 'ok',
         'ffmpegAvailable': await stitcher.isFfmpegAvailable(),
-        'storage': 'local_disk',
+        'storage': storage.storageName,
         'retentionDays': config.retentionDays,
         'remoteEnabled': _remoteEnabled,
         'adminAuthEnabled': config.adminApiKey != null,

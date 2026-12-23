@@ -111,6 +111,12 @@ class SessionStore {
     await _persist();
   }
 
+  /// Hydrates the in-memory index directly without triggering remote writes
+  /// (used by subclasses like [SupabaseSessionStore] during startup).
+  void putInMemory(SessionRecord record) {
+    _sessions[record.sessionId] = record;
+  }
+
   Future<bool> delete(String sessionId) async {
     final removed = _sessions.remove(sessionId);
     if (removed == null) return false;

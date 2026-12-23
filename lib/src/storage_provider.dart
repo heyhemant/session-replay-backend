@@ -8,6 +8,7 @@ import 'models.dart';
 /// Swap [LocalDiskStorageProvider] for a Supabase Storage / S3 implementation
 /// without touching any route handler or stitcher code.
 abstract class StorageProvider {
+  String get storageName;
   Future<void> init();
 
   Future<void> writeFrame(String sessionId, String fileName, Uint8List bytes);
@@ -22,6 +23,7 @@ abstract class StorageProvider {
   Future<List<ReplayEvent>> readEvents(String sessionId);
 
   String resolveVideoPath(String sessionId, String fileName);
+  Future<void> saveVideoFile(String sessionId, String fileName, File localFile);
   Future<bool> hasVideo(String sessionId, String fileName);
   Future<File?> openVideoFile(String sessionId, String fileName);
 
@@ -33,6 +35,9 @@ class LocalDiskStorageProvider implements StorageProvider {
   LocalDiskStorageProvider({required this.rootDir});
 
   final String rootDir;
+
+  @override
+  String get storageName => 'local_disk';
 
   String get _sessionsDir => p.join(rootDir, 'sessions');
 
@@ -155,6 +160,14 @@ class LocalDiskStorageProvider implements StorageProvider {
   @override
   String resolveVideoPath(String sessionId, String fileName) {
     return p.join(_sessionDir(sessionId), _sanitizeSegment(fileName));
+  }
+
+  @override
+  Future<void> saveVideoFile(
+      String sessionId, String fileName, File localFile) async {
+    final target = resolveVideoPath(sessionId, fileName);
+    if (p.equals(p.normalize(localFile.path), p.normalize(target))) return;
+    await localFile.copy(target);
   }
 
   @override

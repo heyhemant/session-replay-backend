@@ -118,7 +118,13 @@ class VideoStitcher {
       String? lastValidPath;
       for (final f in frameFiles) {
         final fullPath = storage.resolveFramePath(sessionId, f.fileName);
-        if (!await File(fullPath).exists()) continue;
+        final localFile = File(fullPath);
+        if (!await localFile.exists()) {
+          final remoteBytes = await storage.readFrame(sessionId, f.fileName);
+          if (remoteBytes == null) continue;
+          await localFile.parent.create(recursive: true);
+          await localFile.writeAsBytes(remoteBytes, flush: false);
+        }
         final escaped = _escapeConcatPath(fullPath);
         final sec = (f.durationMs.clamp(100, 30000) / 1000.0)
             .toStringAsFixed(3);
@@ -187,6 +193,8 @@ class VideoStitcher {
           message: 'ffmpeg failed (exit $exitCode): $stderrBuf',
         );
       }
+
+      await storage.saveVideoFile(sessionId, videoFileName, File(outputPath));
 
       return const StitchResult(
         success: true,

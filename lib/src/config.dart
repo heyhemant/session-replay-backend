@@ -44,10 +44,15 @@ class ServerConfig {
   final int defaultQuality;
   final int defaultMaxStorageMb;
 
-  // Optional Supabase Storage settings (reserved for cloud StorageProvider).
+  // Optional Supabase Storage & REST DB settings (auto-enabled when set).
   final String? supabaseUrl;
   final String? supabaseServiceKey;
   final String? supabaseBucket;
+
+  bool get useSupabaseStorage =>
+      (supabaseUrl?.isNotEmpty ?? false) &&
+      (supabaseServiceKey?.isNotEmpty ?? false) &&
+      (supabaseBucket?.isNotEmpty ?? false);
 
   bool get isDefaultApiKey => apiKey == 'dev-replay-key-change-me';
 

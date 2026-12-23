@@ -56,8 +56,35 @@ class ServerConfig {
 
   bool get isDefaultApiKey => apiKey == 'dev-replay-key-change-me';
 
+  /// Reads a local `.env` file if present. Real OS environment variables
+  /// always take precedence (safe for Docker / Render / Fly.io).
+  static Map<String, String> _loadDotEnv() {
+    final file = File('.env');
+    if (!file.existsSync()) return const {};
+    final result = <String, String>{};
+    for (final rawLine in file.readAsLinesSync()) {
+      final line = rawLine.trim();
+      if (line.isEmpty || line.startsWith('#')) continue;
+      final idx = line.indexOf('=');
+      if (idx <= 0) continue;
+      final key = line.substring(0, idx).trim();
+      var value = line.substring(idx + 1).trim();
+      if ((value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))) {
+        if (value.length >= 2) {
+          value = value.substring(1, value.length - 1);
+        }
+      }
+      result[key] = value;
+    }
+    return result;
+  }
+
   factory ServerConfig.fromEnv() {
-    final env = Platform.environment;
+    final env = <String, String>{
+      ..._loadDotEnv(),
+      ...Platform.environment,
+    };
     final adminKey = env['ADMIN_API_KEY']?.trim();
     return ServerConfig(
       port: int.tryParse(env['PORT'] ?? '') ?? 8080,

@@ -2,6 +2,8 @@
 .packages
 build/
 data/
+.env
+.env.local
 *.mp4
 *.bak
 *.tmp
